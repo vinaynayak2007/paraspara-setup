@@ -1,40 +1,21 @@
-; ============================================================================
-; Paraspara Tools (C# 34 Tools + Cloud Printer) — Inno Setup 6 Script
-; Single-file installer: dist\ParasparaTools-Setup.exe
-;
-; Optional: place official SumatraPDF 3.6.1 64-bit renamed as print_engine.exe
-; inside staging\tools\ before compiling for direct silent PDF & duplex printing.
-;
-; Compile from repo root via build_installers.bat, GitHub Actions, or:
-;   ISCC.exe /DSrcDir="staging\tools" /DOutDir="dist" installers\ParasparaTools.iss
-; ============================================================================
-
-#define MyAppName      "Paraspara Tools"
-#define MyAppVersion   "1.2.7.0"
+; Paraspara Service (C# - 34 Tools & Cloud Printer) — Inno Setup 6 Script
+#define MyAppName      "Paraspara Service"
+#define MyAppVersion   "1.2.8.0"
 #define MyAppPublisher "Paraspara Service"
-#define MyAppExeName   "ParasparaTools.exe"
+#define MyAppExeName   "ParasparaService.exe"
 #define MyAppURL       "https://parasparaservice.com"
 
 #ifndef RootDir
   #define RootDir ".."
 #endif
-
 #ifndef OutDir
   #define OutDir RootDir + "\dist"
 #endif
-
 #ifndef SrcDir
-  #if FileExists(RootDir + "\staging\tools\ParasparaTools.exe")
-    #define SrcDir RootDir + "\staging\tools"
-  #elif FileExists("bin\Release\ParasparaTools.exe")
-    #define SrcDir "bin\Release"
-  #else
-    #error ParasparaTools.exe not found. Extract PS_Tools_Release.zip into staging\tools\ or pass /DSrcDir="..."
-  #endif
+  #define SrcDir RootDir + "\staging\service"
 #endif
 
 [Setup]
-; Distinct AppId so Paraspara Tools installs cleanly alongside Paraspara Service (C++ Antivirus)
 AppId={{D4E91A63-8C27-4B15-9F04-3A7E2D5C8B19}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
@@ -47,18 +28,18 @@ AppCopyright=Copyright (C) 2026 Paraspara Service. All rights reserved.
 VersionInfoVersion={#MyAppVersion}
 VersionInfoTextVersion={#MyAppVersion}
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription=Paraspara Tools (34 Utilities and Cloud Printer) Installer
+VersionInfoDescription=Paraspara Service (34 Tools & Cloud Printer) Installer
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}
-DefaultDirName={autopf}\ParasparaTools
+DefaultDirName={autopf}\ParasparaService
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 LicenseFile={#RootDir}\LICENSE.txt
 OutputDir={#OutDir}
-OutputBaseFilename=ParasparaTools-Setup
+OutputBaseFilename=ParasparaService-Setup
 SetupIconFile={#RootDir}\assets\parasparatools.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
-UninstallDisplayName={#MyAppName} (Tools & Cloud Printer)
+UninstallDisplayName={#MyAppName} (34 Tools & Cloud Printer)
 WizardImageFile={#RootDir}\assets\wizard.bmp
 WizardSmallImageFile={#RootDir}\assets\wizard-small.bmp
 Compression=lzma2/normal
@@ -71,7 +52,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 ChangesAssociations=no
 CloseApplications=yes
-CloseApplicationsFilter=ParasparaTools.exe,print_engine.exe,realesrgan-ncnn-vulkan.exe
+CloseApplicationsFilter=ParasparaService.exe,ParasparaTools.exe,ParasParaService.exe,print_engine.exe,realesrgan-ncnn-vulkan.exe
 RestartApplications=no
 RestartIfNeededByRun=no
 DisableWelcomePage=no
@@ -81,10 +62,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"
-Name: "autostart"; Description: "Start &Paraspara Tools minimized to system tray when Windows starts (Cloud Printer kiosk)"; GroupDescription: "Startup:"; Flags: unchecked
+Name: "autostart"; Description: "Start &Paraspara Service minimized to system tray when Windows starts (Cloud Printer)"; GroupDescription: "Startup:"; Flags: unchecked
+
+[InstallDelete]
+; Clean up old renamed executables if upgrading on the same folder
+Type: files; Name: "{app}\ParasparaTools.exe"
+Type: files; Name: "{app}\ParasparaTools.exe.config"
+Type: files; Name: "{app}\analyze_cli.exe"
+Type: files; Name: "{userstartup}\ParasParaService.cmd"
 
 [Files]
-; Includes ParasparaTools.exe, .exe.config, 18 DLLs, Assets\, Lib\, README_RUN.txt, and print_engine.exe (if staged)
 Source: "{#SrcDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#RootDir}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RootDir}\PRIVACY_POLICY.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
@@ -94,7 +81,7 @@ Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFile
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Registry]
-Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ParasparaTools"; ValueData: """{app}\{#MyAppExeName}"" --background"; Tasks: autostart; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ParasparaService"; ValueData: """{app}\{#MyAppExeName}"" --background"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent runasoriginaluser
@@ -119,13 +106,10 @@ begin
   if not IsDotNet472Installed() then
   begin
     if SuppressibleMsgBox(
-      'Paraspara Tools requires Microsoft .NET Framework 4.7.2 or newer (pre-installed on Windows 10 1803+ and Windows 11).' + #13#10 + #13#10 +
-      'Download free from:' + #13#10 +
-      'https://dotnet.microsoft.com/download/dotnet-framework/net472' + #13#10 + #13#10 +
+      'Paraspara Service requires Microsoft .NET Framework 4.7.2 or newer (pre-installed on Windows 10 1803+ and Windows 11).' + #13#10 + #13#10 +
+      'Download free from: https://dotnet.microsoft.com/download/dotnet-framework/net472' + #13#10 + #13#10 +
       'Continue installation anyway?',
       mbConfirmation, MB_YESNO, IDYES) = IDNO then
-    begin
       Result := False;
-    end;
   end;
 end;
