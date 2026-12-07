@@ -1,0 +1,94 @@
+PARASPARA SERVICE — INSTALLER BUILD & RELEASE GUIDE
+===================================================
+
+Your two verified input portable ZIPs:
+  1. ParasParaService_Portable.zip (C++ Antivirus v1.0.29.0)
+     Size   : 5,326,180 bytes
+     SHA-256: a938232c4ce9e53403b74bf5a15c6638f37d6d9517bf2873c190d41162a023ac
+
+  2. PS_Tools_Release.zip (C# 34 Tools + Cloud Printer v1.2.7.0)
+     Size   : 49,405,667 bytes
+     SHA-256: 5c90d692b39bf3cd5424090dd8d1e1907ad6f3ef296e5b4d4e0bedd0b284ec86
+
+Verified official print engine (auto-downloaded & hash-checked):
+  SumatraPDF-3.6.1-64.zip -> renamed inside Tools to print_engine.exe
+     ZIP SHA-256: 98b33a518d42986856d225064b0cd2d3643ecf78cbf84ab873d26cc51877a544
+     EXE SHA-256: 719f689b34f47be8ca105ce8484948474dafde0e106bab599e4a89326070c3d0
+
+NOTE on ParasparaTools.exe.config:
+  Before building ParasparaTools-Setup.exe, if you want your SMS OTP key
+  (TwoFactorApiKey) or Paytm key included, edit ParasparaTools.exe.config
+  inside PS_Tools_Release.zip first. (Remember: never publish private keys
+  in a public git repo!)
+
+
+----------------------------------------------------------------------
+OPTION A — FREE GITHUB ACTIONS (EASIEST — ZERO TOOLS TO INSTALL ON PC)
+----------------------------------------------------------------------
+GitHub runs Windows Server with Inno Setup 6 pre-installed FOR FREE on
+public repositories like vinaynayak2007/paraspara-setup.
+
+1. Clean old duplicate binaries from git main (optional but recommended):
+   Remove root ParasParaService-Setup-CLEAN.zip, ParasParaService-Setup.exe,
+   ParasParaService.exe, and the release/ folder from the repo branch.
+   (Old releases stay safe in GitHub Releases history!)
+
+2. Commit & push the contents of Paraspara_Installers_Kit.zip to:
+   https://github.com/vinaynayak2007/paraspara-setup (main branch)
+   Make sure .github/workflows/build-installers.yml is included!
+
+3. Go to: https://github.com/vinaynayak2007/paraspara-setup/releases/new
+   - Tag         : staging-inputs
+   - Title       : Staging Input ZIPs (do not publish)
+   - Attach files: ParasParaService_Portable.zip  AND  PS_Tools_Release.zip
+   - Click       : "Save draft"
+
+4. Go to: https://github.com/vinaynayak2007/paraspara-setup/actions
+   - Click "Build Windows Installers (Inno Setup 6)"
+   - Click "Run workflow"
+     * release_tag     : v1.0.29
+     * source_tag      : staging-inputs
+     * include_sumatra : checked (recommended for Cloud Printer PDF/duplex)
+     * build_noloader  : checked (builds optional split low-AV ZIPs too)
+     * build_suite     : optional (check if you also want combined 2-in-1)
+     * publish_release : checked
+     * draft_release   : checked (scan on VirusTotal first, then click Publish!)
+
+5. Wait ~2 minutes. Open Releases -> v1.0.29 -> click "Publish release"
+   (make sure "Set as the latest release" is checked).
+   Both direct links on parasparaservice.com & README.md immediately go live!
+
+
+----------------------------------------------------------------------
+OPTION B — BUILD ON YOUR OWN WINDOWS PC (1-CLICK, FREE INNO SETUP 6)
+----------------------------------------------------------------------
+1. Install free Inno Setup 6: https://jrsoftware.org/isdl.php
+2. Extract Paraspara_Installers_Kit.zip into an empty folder, e.g. C:\ps-build\
+3. Copy these two files into C:\ps-build\ right beside build_installers.bat:
+     - ParasParaService_Portable.zip
+     - PS_Tools_Release.zip
+4. Double-click build_installers.bat
+   (Optional CLI flags:  --no-sumatra   --with-suite   --no-split)
+5. Find your finished installers + checksums inside C:\ps-build\dist\:
+     - ParasParaService-Setup-CLEAN.zip
+     - ParasParaService-Setup.exe
+     - ParasParaService-Setup-NoLoader.zip
+     - ParasparaTools-Setup-CLEAN.zip
+     - ParasparaTools-Setup.exe
+     - ParasparaTools-Setup-NoLoader.zip
+     - SHA256SUMS.txt
+6. Upload all files from dist\ to a new release at:
+   https://github.com/vinaynayak2007/paraspara-setup/releases/new
+   and replace README.md on main with the README.md from this kit.
+
+
+----------------------------------------------------------------------
+WEBSITE DOWNLOAD URLS (https://parasparaservice.com/)
+----------------------------------------------------------------------
+Your existing download buttons ALREADY point to:
+  https://github.com/vinaynayak2007/paraspara-setup/releases/latest/download/ParasParaService-Setup-CLEAN.zip
+  (This automatically serves v1.0.29.0 C++ Antivirus once you publish!)
+
+Add a second button on parasparaservice.com for Tools + Cloud Printer:
+  Clean ZIP  : https://github.com/vinaynayak2007/paraspara-setup/releases/latest/download/ParasparaTools-Setup-CLEAN.zip
+  Direct EXE : https://github.com/vinaynayak2007/paraspara-setup/releases/latest/download/ParasparaTools-Setup.exe

@@ -1,0 +1,286 @@
+name: Build Windows Installers (Inno Setup 6)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Output GitHub Release tag (e.g. v1.0.29)"
+        required: true
+        default: "v1.0.29"
+        type: string
+      source_tag:
+        description: "Draft/release tag containing ParasParaService_Portable.zip & PS_Tools_Release.zip"
+        required: true
+        default: "staging-inputs"
+        type: string
+      include_sumatra:
+        description: "Bundle verified official SumatraPDF 3.6.1 (print_engine.exe) into Paraspara Tools"
+        required: false
+        default: true
+        type: boolean
+      build_noloader:
+        description: "Also build split UseSetupLdr=no ZIPs (*-Setup-NoLoader.zip)"
+        required: false
+        default: true
+        type: boolean
+      build_suite:
+        description: "Also build combined 2-in-1 ParasparaSuite-Setup.exe"
+        required: false
+        default: false
+        type: boolean
+      publish_release:
+        description: "Create/update GitHub Release with compiled installers"
+        required: false
+        default: true
+        type: boolean
+      draft_release:
+        description: "Publish as Draft first (uncheck to make it releases/latest immediately)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Compile Inno Setup 6 Installers
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Locate or install Inno Setup 6
+        id: inno
+        shell: pwsh
+        run: |
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not $iscc) {
+            Write-Host "Installing Inno Setup 6 via Chocolatey..."
+            choco install innosetup -y --no-progress
+            $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc -or -not (Test-Path $iscc)) {
+            throw "ISCC.exe not found after install attempt."
+          }
+          Write-Host "Using ISCC: $iscc"
+          "iscc=$iscc" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Fetch portable input ZIPs from staging release (or local staging/)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_TAG: ${{ inputs.source_tag }}
+        run: |
+          New-Item -ItemType Directory -Force -Path staging | Out-Null
+          $needSvc = -not (Test-Path "staging\ParasParaService_Portable.zip")
+          $needTls = -not (Test-Path "staging\PS_Tools_Release.zip")
+          if ($needSvc -or $needTls) {
+            Write-Host "Downloading assets from release tag '$env:SOURCE_TAG'..."
+            gh release download "$env:SOURCE_TAG" `
+              --pattern "ParasParaService_Portable.zip" `
+              --pattern "PS_Tools_Release.zip" `
+              --dir staging `
+              --clobber
+          }
+          Get-ChildItem staging -File | Format-Table Name, Length -AutoSize
+
+      - name: Verify input portable ZIPs & extract
+        id: stage
+        shell: pwsh
+        run: |
+          $haveSvc = Test-Path "staging\ParasParaService_Portable.zip"
+          $haveTls = Test-Path "staging\PS_Tools_Release.zip"
+          if (-not $haveSvc -and -not $haveTls) {
+            throw "No portable ZIP found. Upload ParasParaService_Portable.zip and PS_Tools_Release.zip to release tag '${{ inputs.source_tag }}' first."
+          }
+          if ($haveSvc) {
+            $h = (Get-FileHash -Algorithm SHA256 "staging\ParasParaService_Portable.zip").Hash.ToLower()
+            Write-Host "ParasParaService_Portable.zip sha256: $h"
+            Expand-Archive -LiteralPath "staging\ParasParaService_Portable.zip" -DestinationPath "staging\service" -Force
+            if (-not (Test-Path "staging\service\ParasParaService.exe")) {
+              throw "ParasParaService.exe missing inside ParasParaService_Portable.zip"
+            }
+          }
+          if ($haveTls) {
+            $h = (Get-FileHash -Algorithm SHA256 "staging\PS_Tools_Release.zip").Hash.ToLower()
+            Write-Host "PS_Tools_Release.zip sha256: $h"
+            Expand-Archive -LiteralPath "staging\PS_Tools_Release.zip" -DestinationPath "staging\tools" -Force
+            if (-not (Test-Path "staging\tools\ParasparaTools.exe")) {
+              throw "ParasparaTools.exe missing inside PS_Tools_Release.zip"
+            }
+          }
+          "have_svc=$haveSvc" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "have_tls=$haveTls" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Download & SHA-256 verify official SumatraPDF 3.6.1 (print_engine.exe)
+        if: ${{ inputs.include_sumatra && steps.stage.outputs.have_tls == 'True' }}
+        shell: pwsh
+        run: |
+          if (Test-Path "staging\tools\print_engine.exe") {
+            Write-Host "print_engine.exe already bundled in PS_Tools_Release.zip; keeping existing copy."
+            exit 0
+          }
+          $url = "https://www.sumatrapdfreader.org/dl/rel/3.6.1/SumatraPDF-3.6.1-64.zip"
+          $zip = "staging\SumatraPDF-3.6.1-64.zip"
+          $expZip = "98b33a518d42986856d225064b0cd2d3643ecf78cbf84ab873d26cc51877a544"
+          $expExe = "719f689b34f47be8ca105ce8484948474dafde0e106bab599e4a89326070c3d0"
+
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $gotZip = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
+          if ($gotZip -ne $expZip) {
+            throw "SumatraPDF ZIP SHA-256 mismatch! Expected $expZip, got $gotZip"
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath "staging\sumatra_tmp" -Force
+          $exe = "staging\sumatra_tmp\SumatraPDF-3.6.1-64.exe"
+          $gotExe = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
+          if ($gotExe -ne $expExe) {
+            throw "SumatraPDF EXE SHA-256 mismatch! Expected $expExe, got $gotExe"
+          }
+          Copy-Item -LiteralPath $exe -Destination "staging\tools\print_engine.exe" -Force
+          Remove-Item -LiteralPath "staging\sumatra_tmp" -Recurse -Force
+          Write-Host "Verified official SumatraPDF 3.6.1 -> staging\tools\print_engine.exe"
+
+      - name: Compile Inno Setup 6 installers
+        shell: pwsh
+        env:
+          ISCC: ${{ steps.inno.outputs.iscc }}
+          HAVE_SVC: ${{ steps.stage.outputs.have_svc }}
+          HAVE_TLS: ${{ steps.stage.outputs.have_tls }}
+          BUILD_NOLOADER: ${{ inputs.build_noloader }}
+          BUILD_SUITE: ${{ inputs.build_suite }}
+        run: |
+          $root = (Get-Location).Path
+          $dist = Join-Path $root "dist"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+
+          if ($env:HAVE_SVC -eq "True") {
+            Write-Host "Compiling ParasParaService-Setup.exe (C++ v1.0.29.0)..."
+            & $env:ISCC "/DRootDir=$root" "/DSrcDir=$root\staging\service" "/DOutDir=$dist" "installers\ParasParaService.iss"
+            if ($LASTEXITCODE -ne 0) { throw "ISCC failed for ParasParaService.iss" }
+            Compress-Archive -LiteralPath "$dist\ParasParaService-Setup.exe" -DestinationPath "$dist\ParasParaService-Setup-CLEAN.zip" -CompressionLevel Optimal -Force
+
+            if ($env:BUILD_NOLOADER -eq "true") {
+              $nlDir = Join-Path $dist "noloader-service\ParasParaService-v1.0.29"
+              New-Item -ItemType Directory -Force -Path $nlDir | Out-Null
+              & $env:ISCC "/DRootDir=$root" "/DSrcDir=$root\staging\service" "/DOutDir=$nlDir" "installers\ParasParaService-CLEAN.iss"
+              if ($LASTEXITCODE -ne 0) { throw "ISCC failed for ParasParaService-CLEAN.iss" }
+              Compress-Archive -Path $nlDir -DestinationPath "$dist\ParasParaService-Setup-NoLoader.zip" -CompressionLevel Optimal -Force
+              Remove-Item -LiteralPath (Join-Path $dist "noloader-service") -Recurse -Force
+            }
+          }
+
+          if ($env:HAVE_TLS -eq "True") {
+            Write-Host "Compiling ParasparaTools-Setup.exe (C# v1.2.7.0)..."
+            & $env:ISCC "/DRootDir=$root" "/DSrcDir=$root\staging\tools" "/DOutDir=$dist" "installers\ParasparaTools.iss"
+            if ($LASTEXITCODE -ne 0) { throw "ISCC failed for ParasparaTools.iss" }
+            Compress-Archive -LiteralPath "$dist\ParasparaTools-Setup.exe" -DestinationPath "$dist\ParasparaTools-Setup-CLEAN.zip" -CompressionLevel Optimal -Force
+
+            if ($env:BUILD_NOLOADER -eq "true") {
+              $nlDir = Join-Path $dist "noloader-tools\ParasparaTools-v1.2.7"
+              New-Item -ItemType Directory -Force -Path $nlDir | Out-Null
+              & $env:ISCC "/DRootDir=$root" "/DSrcDir=$root\staging\tools" "/DOutDir=$nlDir" "installers\ParasparaTools-CLEAN.iss"
+              if ($LASTEXITCODE -ne 0) { throw "ISCC failed for ParasparaTools-CLEAN.iss" }
+              Compress-Archive -Path $nlDir -DestinationPath "$dist\ParasparaTools-Setup-NoLoader.zip" -CompressionLevel Optimal -Force
+              Remove-Item -LiteralPath (Join-Path $dist "noloader-tools") -Recurse -Force
+            }
+          }
+
+          if ($env:BUILD_SUITE -eq "true" -and $env:HAVE_SVC -eq "True" -and $env:HAVE_TLS -eq "True") {
+            Write-Host "Compiling ParasparaSuite-Setup.exe (Combined 2-in-1)..."
+            & $env:ISCC "/DRootDir=$root" "/DServiceSrcDir=$root\staging\service" "/DToolsSrcDir=$root\staging\tools" "/DOutDir=$dist" "installers\ParasparaSuite.iss"
+            if ($LASTEXITCODE -ne 0) { throw "ISCC failed for ParasparaSuite.iss" }
+            Compress-Archive -LiteralPath "$dist\ParasparaSuite-Setup.exe" -DestinationPath "$dist\ParasparaSuite-Setup-CLEAN.zip" -CompressionLevel Optimal -Force
+          }
+
+      - name: Generate SHA256SUMS.txt & Release Notes
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          INCLUDE_SUMATRA: ${{ inputs.include_sumatra }}
+        run: |
+          $files = Get-ChildItem -Path "dist" -File | Sort-Object Name
+          $sumLines = @()
+          $tableRows = @()
+          $bt = [char]96
+          foreach ($f in $files) {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $f.FullName).Hash.ToLower()
+            $mb = [math]::Round($f.Length / 1MB, 2)
+            $sumLines += "$hash  $($f.Name)"
+            $tableRows += "| $bt$($f.Name)$bt | $mb MB | $bt$hash$bt |"
+          }
+          Set-Content -LiteralPath "dist\SHA256SUMS.txt" -Value $sumLines -Encoding ascii
+
+          $sumatraNote = if ($env:INCLUDE_SUMATRA -eq "true") {
+            "Bundled with verified official SumatraPDF 3.6.1 (${bt}print_engine.exe${bt}) for direct silent PDF & duplex printing."
+          } else {
+            "Built without bundled SumatraPDF (falls back to system print engines)."
+          }
+
+          $notes = @(
+            "## Paraspara Service - Official Windows Installers ($env:RELEASE_TAG)",
+            "",
+            "Two focused Windows x64 applications sharing one account and strict single-PC license on [parasparaservice.com](https://parasparaservice.com/):",
+            "",
+            "1. **Paraspara Service (${bt}v1.0.29${bt})** - Antivirus, Real-Time Protection & Software Cleaner *(Membership only)*.",
+            "2. **Paraspara Tools (${bt}v1.2.7${bt})** - 34 Desktop Utilities & Cloud Printer *(Membership only)*. $sumatraNote",
+            "",
+            "> New users register at [parasparaservice.com/register](https://parasparaservice.com/register) for a **15-Day Free Trial**. Desktop apps are login-only.",
+            "",
+            "### Files & SHA-256 Checksums",
+            "",
+            "| File | Size | SHA-256 |",
+            "| --- | ---: | --- |"
+          ) + $tableRows
+
+          Set-Content -LiteralPath "RELEASE_NOTES.md" -Value $notes -Encoding utf8
+          Get-Content "RELEASE_NOTES.md"
+
+      - name: Upload built installers as Actions artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: paraspara-installers-${{ inputs.release_tag }}
+          path: dist/*
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          DRAFT: ${{ inputs.draft_release }}
+        run: |
+          $assets = (Get-ChildItem -Path "dist" -File).FullName
+          $exists = $false
+          gh release view "$env:RELEASE_TAG" *> $null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+
+          if ($exists) {
+            gh release upload "$env:RELEASE_TAG" @assets --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
+            gh release edit "$env:RELEASE_TAG" --notes-file "RELEASE_NOTES.md"
+            if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
+          } else {
+            $argsList = @(
+              "release", "create", "$env:RELEASE_TAG",
+              "--title", "Paraspara Service v1.0.29 & Paraspara Tools v1.2.7",
+              "--notes-file", "RELEASE_NOTES.md"
+            )
+            if ($env:DRAFT -eq "true") {
+              $argsList += "--draft"
+            } else {
+              $argsList += "--latest"
+            }
+            $argsList += $assets
+            & gh @argsList
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+          }

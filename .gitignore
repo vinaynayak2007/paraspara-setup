@@ -1,0 +1,11 @@
+# Never commit large compiled installers or portable bundles to git main.
+# Publish binaries through GitHub Releases instead (2 GB per asset limit).
+dist/
+staging/
+*.exe
+*.bin
+*.zip
+*.msi
+*.log
+!assets/*.ico
+!assets/*.bmp

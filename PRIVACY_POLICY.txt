@@ -1,0 +1,116 @@
+# Privacy Policy for Paraspara Security Suite
+
+**Effective Date:** September 2026  
+**Last Updated:** September 2026  
+**Publisher:** Paraspara Solutions  
+**Official Website:** [parasparaservice.com](https://parasparaservice.com)  
+
+---
+
+## 1. Introduction
+
+This Privacy Policy explains how **Paraspara Solutions** ("we", "our", or "us") collects, uses, handles, and protects information when you download, install, and operate the **Paraspara Security Suite** Windows desktop application (the "Software") and use our associated online web services (the "Services").
+
+By installing, registering, or using Paraspara Security Suite, you agree to the terms described in this Privacy Policy. If you do not agree, please do not use the Software or Services.
+
+---
+
+## 2. Information We Collect
+
+We collect only the minimum data required to deliver core cybersecurity protection, verify licenses, and provide desktop productivity features:
+
+### A. Account & Contact Information
+* **Personal Identifiers:** Full Name, Email Address, and Phone Number provided during user registration and verification.
+* **Authentication Details:** Google Firebase Authentication tokens and unique user identifiers (UID). *Passwords are securely hashed and encrypted by Google Firebase and are never stored in plain text.*
+* **Referral Codes:** User-generated referral identifiers and referral codes entered during signup.
+
+### B. Device & Hardware Identification (Device Binding)
+* **Hardware Identifiers:** Machine ID, MAC Address, local IP address, and Windows OS version.
+* **Purpose:** To enforce single-device or authorized-device licensing, prevent unauthorized account sharing or software piracy, and guarantee software compatibility.
+
+### C. Antivirus & Security Telemetry
+* **File & Threat Telemetry:** Cryptographic file hashes (MD5, SHA-256), scanned file paths, and threat classifications detected during real-time or manual scans.
+* **Quarantine & Event Logs:** Records of infected files isolated into the local quarantine vault, firewall events, and suspicious background process activities.
+* **Privacy Assurance:** File scan results and quarantine records are processed and retained **locally** on your PC.
+
+### D. Payment & Subscription Information
+* **Transaction Records:** Membership plan tier, order ID, transaction ID, payment timestamp, and activation status.
+* **Payment Gateways:** Online payments are processed through certified third-party payment gateways (such as Paytm). **We do NOT store or have access to your bank card numbers, CVVs, net banking credentials, or UPI PINs.**
+
+---
+
+## 3. Local Processing of User Files & Utility Tools
+
+Paraspara Security Suite includes multiple productivity modules:
+* **Government & PVC Card Makers:** Aadhaar cards, PAN cards, Ayushman Bharat cards, Voter IDs, and student/employee ID makers.
+* **Media & Graphic Tools:** Image editor, AI background remover, watermark remover, OCR (Image-to-Text), video compressor, and format converters.
+* **PDF Utilities:** PDF merge, extract, password protect, unlock, and document editor.
+* **Business Generators:** Resume builder, invoice generator, and billing utilities.
+
+> **Strict Local Isolation Notice:**  
+> All personal documents, photos, identity numbers, and files processed through these utility tools are executed **locally on your computer**. We do NOT upload, inspect, transmit, or monetize your documents or identity cards on any cloud servers.
+
+---
+
+## 4. How We Use Your Information
+
+We use collected information solely for:
+1. **User Authentication:** Validating your credentials, email/SMS OTPs, and login sessions.
+2. **Membership & License Validation:** Periodically checking active subscription status to unlock membership-exclusive antivirus tools and utilities.
+3. **Real-time Threat Protection:** Scanning background processes, blocking malicious scripts, and monitoring firewall status.
+4. **Customer Support:** Resolving software licensing questions, technical bug reports, and activation requests.
+5. **Anti-Piracy & Integrity:** Verifying device binding and preventing unauthorized replication.
+
+---
+
+## 5. Third-Party Services
+
+We integrate with trusted third-party providers for essential cloud features:
+
+| Provider | Purpose | Privacy Policy |
+| :--- | :--- | :--- |
+| **Google Firebase** | User authentication, cloud database, profile storage | [Firebase Privacy Notice](https://firebase.google.com/support/privacy) |
+| **Paytm Payment Gateway** | Subscription transactions and payment verification | [Paytm Privacy Policy](https://paytm.com/policies/privacy-policy/) |
+| **SMS / Telecom Gateways** | Verification OTP delivery | Standard telecom security regulations |
+
+---
+
+## 6. Windows System Permissions
+
+To function as a protective antivirus solution, the software requires elevated Windows permissions:
+* **Administrative Privileges:** Required to monitor system processes, inspect running threads, adjust firewall rules, and delete harmful temp files.
+* **File System Access:** Required to perform antivirus file scanning and allow users to open and save modified documents.
+* **Network Communication:** Required for cloud licensing handshakes, definition updates, and payment status checks.
+
+---
+
+## 7. Data Protection & Retention
+
+* **Transmission Security:** All cloud communication uses encrypted HTTPS / TLS 1.2/1.3 protocols.
+* **Local Security:** Sensitive session tokens cached locally are protected using standard Windows security protocols.
+* **Data Retention:** Account profile details are kept while your account remains active. You may request account deletion at any time.
+
+---
+
+## 8. Your Rights
+
+* **Access & Update:** You can view and modify your profile details within your user dashboard.
+* **Account Deletion:** You have the right to request deletion of your account and associated cloud records by contacting our support team.
+* **Revoke Permissions:** You may discontinue use or uninstall the software at any time through Windows Control Panel.
+
+---
+
+## 9. Children's Privacy
+
+Paraspara Security Suite is not intended for use by individuals under the age of 18 without parental consent. We do not intentionally collect personal data from minors.
+
+---
+
+## 10. Contact Us
+
+For any questions, concerns, or requests regarding this Privacy Policy:
+
+* **Company:** Paraspara Solutions
+* **Product:** Paraspara Security Suite
+* **Service Portal:** [https://parasparaservice.com](https://parasparaservice.com)
+* **WhatsApp Support:** [Paraspara WhatsApp Channel](https://whatsapp.com/channel/0029Vb6I53K7T8bYoEiGiG2N)
