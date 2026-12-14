@@ -24,6 +24,7 @@ Official Windows 10 / 11 (64-bit) desktop software for **[Paraspara Service](htt
 
 ### 🔐 Checksums
 - [SHA256SUMS.txt](https://github.com/vinaynayak2007/paraspara-setup/releases/latest/download/SHA256SUMS.txt)
+- [Build provenance](BUILD_PROVENANCE.md)
 
 ---
 
