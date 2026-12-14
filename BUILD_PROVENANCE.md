@@ -7,8 +7,8 @@ This installer release rebuilds the existing application versions; the release t
 - Version: 1.2.8.0
 - Source: `PS tool/PS_Tools.sdk.csproj` at `vinaynayak2007/paraspara-service` commit `2462f3cfcade4de5368217f81f5f6d2b135ed31e`.
 - Clean Release rebuild completed with 0 errors and 20 compiler warnings.
-- Rebuilt `ParasparaService.exe` SHA-256: `cb4d751824bf716a3e6b093c946d2286e492234d9f5f6213bfe3c102e0a25203`
-- Input `ParasparaService_Portable.zip` SHA-256: `8a3e601d4996c4140dd068091ac323d1466003e4d5c22a37d1337237cdd90737`
+- Rebuilt `ParasparaService.exe` SHA-256: `d35f09ab50d5e61f5c7b34759bee5312ac565eebd20e0145b2cbdaacf25c4ae5`
+- Input `ParasparaService_Portable.zip` SHA-256: `b21d4232876e7b0dba759bb9f4ef2255556031248857190103172104d077f929`
 
 ## Paraspara Security (C++)
 
