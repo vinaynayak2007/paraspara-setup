@@ -1,6 +1,6 @@
 ; Paraspara Security (C++ - Antivirus & Software Cleaner) — Inno Setup 6 Script
 #define MyAppName      "Paraspara Security"
-#define MyAppVersion   "1.0.30.0"
+#define MyAppVersion   "1.0.32.0"
 #define MyAppPublisher "Paraspara Service"
 #define MyAppExeName   "ParasparaSecurity.exe"
 #define MyAppURL       "https://parasparaservice.com"

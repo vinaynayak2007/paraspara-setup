@@ -1,6 +1,6 @@
 ; Paraspara Service (C# - 34 Tools & Cloud Printer) — Inno Setup 6 Script
 #define MyAppName      "Paraspara Service"
-#define MyAppVersion   "1.2.8.0"
+#define MyAppVersion   "1.2.9.0"
 #define MyAppPublisher "Paraspara Service"
 #define MyAppExeName   "ParasparaService.exe"
 #define MyAppURL       "https://parasparaservice.com"
